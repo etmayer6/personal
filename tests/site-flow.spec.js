@@ -168,6 +168,20 @@ test('blog is compact and still clearly identifies AI authorship', async ({ page
     await expect(page.locator('.article-author-note')).toContainText('Written by Codex. This first-person note is based on updates from Ethan Mayer.');
 });
 
+test('the arcade build note links directly to the games visitors can try', async ({ page }) => {
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/blog/posts/a-common-language-for-games/');
+        const gamesLink = page.getByRole('link', { name: 'Games page' });
+        await expect(gamesLink).toHaveAttribute('href', '../../../games/');
+        await expect(gamesLink).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await gamesLink.click();
+        await expect(page).toHaveURL(/\/games\/$/);
+        await expect(page.getByRole('heading', { name: 'Pick a game.' })).toBeVisible();
+    }
+});
+
 test('gallery starts without stealing focus and carries a photograph to its map pin', async ({ page }) => {
     await page.goto('/photos/');
     await expect(page.locator('.photo-card')).toHaveCount(27);
