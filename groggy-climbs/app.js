@@ -312,7 +312,7 @@
         const bracing = state.windTime > 0 && direction === -state.windDirection;
         if (direction) {
             const reversing = direction * player.vx < 0;
-            const acceleration = bracing ? 430 : reversing ? 1750 : 1240;
+            const acceleration = bracing ? 430 : reversing ? 2450 : 1240;
             player.vx += direction * acceleration * dt;
             player.facing = direction;
         }
@@ -615,10 +615,13 @@
         const stretch = player.vy > 70 ? 1 : player.vy < -80 ? -1 : 0;
         const swing = Math.sin(state.time * 12) * 5;
         const boost = player.animation > 0;
+        const localDrift = player.vx * (player.facing < 0 ? -1 : 1);
+        const lean = Math.max(-0.16, Math.min(0.16, -localDrift / 285 * 0.16));
 
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(player.facing < 0 ? -1 : 1, 1);
+        ctx.rotate(lean);
 
         ctx.fillStyle = "rgba(33, 53, 43, 0.19)";
         ctx.beginPath();

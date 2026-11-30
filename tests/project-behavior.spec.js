@@ -538,6 +538,28 @@ test('Groggy Climbs steers, spends chalk on a dyno, pauses, falls, and restarts'
     expect(replay.best).toBe(landed.best);
 });
 
+test('Groggy Climbs countersteers into the first hold with a short correction', async ({ page }) => {
+    await page.goto('/groggy-climbs/');
+    await page.evaluate(() => window.advanceTime(0));
+
+    await page.keyboard.down('d');
+    await page.evaluate(() => window.advanceTime(80));
+    await page.keyboard.up('d');
+    const movingRight = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(movingRight.player.vx).toBeGreaterThan(0);
+
+    await page.keyboard.down('a');
+    await page.evaluate(() => window.advanceTime(70));
+    await page.keyboard.up('a');
+    const countersteered = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(countersteered.player.vx).toBeLessThan(0);
+
+    await page.evaluate(() => window.advanceTime(500));
+    const landed = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(landed.landings).toBe(1);
+    expect(landed.lastHold).toBe('Spring hold');
+});
+
 test('Groggy Climbs keeps touch controls within reach and restarts from pause', async ({ browser, baseURL }) => {
     const context = await browser.newContext({
         baseURL, viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true
