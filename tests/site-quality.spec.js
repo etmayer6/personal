@@ -286,6 +286,28 @@ test("homepage portrait opens the About page", async ({ browser }) => {
     await context.close();
 });
 
+for (const viewport of [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
+    test(`About snapshot reads as a profile at ${viewport.name}`, async ({ browser }) => {
+        const context = await browser.newContext({
+            viewport: { width: viewport.width, height: viewport.height },
+            reducedMotion: "reduce",
+            serviceWorkers: "block"
+        });
+        await installOfflineRoutes(context);
+        const page = await context.newPage();
+        await page.goto("/about/", { waitUntil: "domcontentloaded" });
+
+        await expect(page.locator(".signal-topline")).toHaveText("At a glance");
+        await expect(page.locator(".signal-status")).toHaveCount(0);
+        const dimensions = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            viewportWidth: window.innerWidth
+        }));
+        expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
+        await context.close();
+    });
+}
+
 test("resume exposes a downloadable PDF", async ({ browser, request }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block" });
     await installOfflineRoutes(context);
