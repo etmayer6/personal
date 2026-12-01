@@ -56,4 +56,28 @@ for (const viewport of [
         await page.locator("#comparison").scrollIntoViewIfNeeded();
         await page.locator("#comparison").screenshot({ path: test.info().outputPath(`comparison-${viewport.name}.png`) });
     });
+
+    test(`comparison links restore finalists on ${viewport.name}`, async ({ page, browser }) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://127.0.0.1:4175" });
+        await openComparison(page);
+
+        const shareButton = page.locator("#share-comparison");
+        await expect(shareButton).toBeDisabled();
+        const firstCard = page.locator("#listings-grid .listing-card").first();
+        const firstTitle = await firstCard.locator("h3").innerText();
+        await firstCard.locator(".compare-toggle").click();
+        await expect(shareButton).toBeEnabled();
+        await shareButton.click();
+        await expect(page.locator("#comparison-feedback")).toContainText("link copied");
+
+        const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
+        expect(new URL(shareUrl).searchParams.get("compare")).toBeTruthy();
+        const friendContext = await browser.newContext({ viewport });
+        const friendPage = await friendContext.newPage();
+        await friendPage.goto(shareUrl);
+        await expect(friendPage.locator("#comparison-count")).toHaveText("1 of 3 selected");
+        await expect(friendPage.locator(".comparison-card h3")).toHaveText(firstTitle);
+        await friendContext.close();
+    });
 }

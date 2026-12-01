@@ -193,6 +193,7 @@
 }
 
 .compare-toggle,
+#share-comparison,
 #clear-comparison,
 .comparison-remove {
     border: 1px solid #1d5f8c;
@@ -217,6 +218,7 @@
 
 .comparison-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
 }
@@ -234,6 +236,11 @@
 }
 
 #clear-comparison:disabled {
+    cursor: default;
+    opacity: .5;
+}
+
+#share-comparison:disabled {
     cursor: default;
     opacity: .5;
 }

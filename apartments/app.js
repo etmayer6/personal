@@ -14,6 +14,7 @@
     const comparisonGrid = document.getElementById("comparison-grid");
     const comparisonCount = document.getElementById("comparison-count");
     const comparisonFeedback = document.getElementById("comparison-feedback");
+    const shareComparisonButton = document.getElementById("share-comparison");
     const clearComparisonButton = document.getElementById("clear-comparison");
     const ethanTopPickConfigs = [
         {
@@ -127,13 +128,18 @@
     const comparisonKey = "ethan-apartment-comparison-v1";
     let comparisonIds = [];
 
-    try {
-        const savedComparison = JSON.parse(localStorage.getItem(comparisonKey) || "[]");
-        if (Array.isArray(savedComparison)) {
-            comparisonIds = savedComparison.map(String).slice(0, 3);
+    const sharedComparison = new URLSearchParams(window.location.search).get("compare");
+    if (sharedComparison !== null) {
+        comparisonIds = sharedComparison.split(",").filter(Boolean).slice(0, 3);
+    } else {
+        try {
+            const savedComparison = JSON.parse(localStorage.getItem(comparisonKey) || "[]");
+            if (Array.isArray(savedComparison)) {
+                comparisonIds = savedComparison.map(String).slice(0, 3);
+            }
+        } catch (error) {
+            comparisonIds = [];
         }
-    } catch (error) {
-        comparisonIds = [];
     }
 
     function fmtMoney(n) {
@@ -412,6 +418,7 @@
             return byId.get(id);
         });
         comparisonCount.textContent = items.length + " of 3 selected";
+        shareComparisonButton.disabled = items.length === 0;
         clearComparisonButton.disabled = items.length === 0;
         comparisonGrid.replaceChildren();
 
@@ -623,6 +630,16 @@
             setComparisonFeedback("Comparison cleared.");
             saveComparison();
             render();
+        });
+        shareComparisonButton.addEventListener("click", async function () {
+            const shareUrl = new URL(window.location.href);
+            shareUrl.searchParams.set("compare", comparisonIds.join(","));
+            try {
+                await navigator.clipboard.writeText(shareUrl.href);
+                setComparisonFeedback("Comparison link copied. Your friend can open the same finalists.");
+            } catch (error) {
+                setComparisonFeedback("Couldn't copy the link. Check that clipboard access is available in this browser.");
+            }
         });
     }
 
