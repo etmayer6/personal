@@ -371,6 +371,38 @@ test('Signal Grove campaign saves route unlocks and previews authored waves', as
     expect(active.enemies.length + active.queuedSignals).toBeGreaterThan(0);
 });
 
+test('Switchback previews its split runner opening before the first wave', async ({ page }) => {
+    const browserErrors = [];
+    page.on('console', message => {
+        if (message.type() === 'error') browserErrors.push(message.text());
+    });
+    page.on('pageerror', error => browserErrors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('signal-grove-campaign-v1', JSON.stringify({
+        unlocked: 1,
+        lastMission: 0,
+        records: { creekbend: { clears: 1, bestScore: 900, bestLives: 10 } }
+    })));
+    await page.goto('/tower-defense/');
+    await page.locator('#tower-mission-select').selectOption('1');
+
+    await expect(page.locator('#tower-wave-preview')).toContainText('3 Runners');
+    await expect(page.locator('#tower-wave-sequence')).toBeVisible();
+    await expect(page.locator('#tower-wave-sequence-steps')).toHaveText([
+        'Fast front · 2 Runners',
+        'Steady group · 4 Motes',
+        'Fast tail · 1 Runner'
+    ].join(''));
+    await expect(page.locator('#tower-wave-sequence li[data-type="runner"]')).toHaveCount(2);
+    await page.screenshot({ path: 'test-results/switchback-wave-preview.png', fullPage: true });
+
+    await page.locator('#tower-wave-btn').click();
+    await page.evaluate(() => window.advanceTime(2400));
+    const active = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(active.wave).toBe(1);
+    expect(active.enemies.length + active.queuedSignals).toBeGreaterThan(0);
+    expect(browserErrors).toEqual([]);
+});
+
 test('Word Sort authored deals all open with a legal move and campaign progress unlocks the next', async ({ page }) => {
     await page.goto('/word-sort/');
     await page.waitForFunction(() => typeof window.__wordsort_debug_set_level === 'function');

@@ -42,7 +42,7 @@
             briefing: "The upper trail doubles back on itself. Long-range coverage can see more of the lane, but fast runners will test every gap.",
             route: [[0, 1], [5, 1], [5, 4], [2, 4], [2, 7], [7, 7], [7, 3], [11, 3], [11, 6], [15, 6]],
             waves: [
-                makeWave(["mote", 4], ["runner", 3]),
+                makeWave(["runner", 2], ["mote", 4], ["runner", 1]),
                 makeWave(["mote", 5], ["runner", 4], ["shell", 2]),
                 makeWave(["mote", 4], ["runner", 5], ["brute", 1]),
                 makeWave(["runner", 5], ["shell", 4], ["brute", 1]),
@@ -158,6 +158,8 @@
         missionSelect: document.getElementById("tower-mission-select"),
         missionBriefing: document.getElementById("tower-mission-briefing"),
         wavePreview: document.getElementById("tower-wave-preview"),
+        waveSequence: document.getElementById("tower-wave-sequence"),
+        waveSequenceSteps: document.getElementById("tower-wave-sequence-steps"),
         campaignProgress: document.getElementById("tower-campaign-progress"),
         pauseButton: document.getElementById("tower-pause-btn"),
         speedButton: document.getElementById("tower-speed-btn"),
@@ -1363,6 +1365,27 @@
             : state.wave >= waves
                 ? "Every wave on this route is clear. Choose an unlocked route to continue."
                 : `Wave ${previewWave} preview · ${previewSummary}${previewWarning}`;
+        const arrivalGroups = previewTypes.reduce((groups, type) => {
+            const last = groups[groups.length - 1];
+            if (last && last.type === type) last.count += 1;
+            else groups.push({ type, count: 1 });
+            return groups;
+        }, []);
+        const runnerGroups = arrivalGroups.filter((group) => group.type === "runner");
+        elements.waveSequence.hidden = runnerGroups.length < 2;
+        elements.waveSequenceSteps.replaceChildren();
+        if (!elements.waveSequence.hidden) {
+            arrivalGroups.forEach((group) => {
+                const step = document.createElement("li");
+                step.dataset.type = group.type;
+                const runnerIndex = runnerGroups.indexOf(group);
+                const cue = group.type === "runner"
+                    ? runnerIndex === 0 ? "Fast front" : "Fast tail"
+                    : group.type === "mote" ? "Steady group" : `${enemyTypes[group.type].name} group`;
+                step.textContent = `${cue} · ${group.count} ${enemyTypes[group.type].name}${group.count === 1 ? "" : "s"}`;
+                elements.waveSequenceSteps.append(step);
+            });
+        }
         const secured = missions.reduce((count, item) => count + (campaignProgress.records[item.id] ? 1 : 0), 0);
         elements.campaignProgress.textContent = `${secured} of ${missions.length} routes secured${campaignProgress.unlocked === missions.length - 1 ? " · final route open" : ` · ${missions.length - campaignProgress.unlocked - 1} locked`}`;
 
