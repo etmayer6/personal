@@ -322,6 +322,34 @@
     transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
+.rule-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.rule-options button {
+    min-height: 34px;
+    padding: 7px 5px;
+    color: rgba(255, 250, 240, 0.82);
+    border: 1px solid rgba(255, 250, 240, 0.28);
+    background: rgba(8, 25, 31, 0.34);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.rule-options button:hover,
+.rule-options button:focus-visible,
+.rule-options button.is-selected {
+    color: #102b36;
+    border-color: #f2cb3f;
+    background: #f2cb3f;
+}
+
 .boundary-options button:hover,
 .boundary-options button:focus-visible,
 .boundary-options button.is-selected {
@@ -330,7 +358,8 @@
     background: #82d5bd;
 }
 
-.boundary-note {
+.boundary-note,
+.rule-note {
     margin: 9px 0 0;
     color: rgba(255, 250, 240, 0.68);
     font-size: 10px;

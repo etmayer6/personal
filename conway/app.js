@@ -11,11 +11,14 @@
     const nextGrid = new Uint8Array(cellCount);
     const ages = new Uint8Array(cellCount);
     const nextAges = new Uint8Array(cellCount);
+    const birthCounts = new Uint8Array(cellCount);
+    const nextBirthCounts = new Uint8Array(cellCount);
     const state = {
         running: false,
         generation: 0,
         speed: 8,
         boundary: "wrap",
+        rule: "classic",
         visualTime: 0,
         activePattern: "Custom seed",
         lifecycle: "Seeded",
@@ -48,6 +51,8 @@
     const patternButtons = Array.from(document.querySelectorAll("[data-pattern]"));
     const boundaryButtons = Array.from(document.querySelectorAll(".boundary-options [data-boundary]"));
     const boundaryNote = document.querySelector("#boundary-note");
+    const ruleButtons = Array.from(document.querySelectorAll(".rule-options [data-rule]"));
+    const ruleNote = document.querySelector("#rule-note");
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function indexFor(x, y) {
@@ -97,6 +102,8 @@
         grid.fill(0);
         ages.fill(0);
         nextAges.fill(0);
+        birthCounts.fill(0);
+        nextBirthCounts.fill(0);
         state.generation = 0;
         state.running = false;
         state.accumulator = 0;
@@ -122,6 +129,8 @@
         grid.fill(0);
         ages.fill(0);
         nextAges.fill(0);
+        birthCounts.fill(0);
+        nextBirthCounts.fill(0);
         state.generation = 0;
         state.running = false;
         state.accumulator = 0;
@@ -190,13 +199,16 @@
             for (let x = 0; x < columns; x += 1) {
                 const cellIndex = indexFor(x, y);
                 const neighbors = countNeighbors(x, y);
-                const survives = grid[cellIndex] ? (neighbors === 2 || neighbors === 3) : neighbors === 3;
+                const born = !grid[cellIndex] && (neighbors === 3 || (state.rule === "highlife" && neighbors === 6));
+                const survives = grid[cellIndex] ? (neighbors === 2 || neighbors === 3) : born;
                 nextGrid[cellIndex] = survives ? 1 : 0;
                 nextAges[cellIndex] = survives ? (grid[cellIndex] ? Math.min(255, ages[cellIndex] + 1) : 1) : 0;
+                nextBirthCounts[cellIndex] = born ? neighbors : 0;
             }
         }
         grid.set(nextGrid);
         ages.set(nextAges);
+        birthCounts.set(nextBirthCounts);
         state.generation += 1;
         state.activePattern = "Live simulation";
         observeLifecycle();
@@ -256,6 +268,17 @@
                 : "Cells leaving one side return on the opposite edge.";
         }
         canvas.dataset.boundary = state.boundary;
+        canvas.dataset.rule = state.rule;
+        ruleButtons.forEach(function (button) {
+            const selected = button.dataset.rule === state.rule;
+            button.classList.toggle("is-selected", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+        if (ruleNote) {
+            ruleNote.textContent = state.rule === "highlife"
+                ? "Birth on 3 or 6 · survive on 2 or 3. Six-neighbor blooms glow gold."
+                : "Birth on 3 neighbors · survive on 2 or 3.";
+        }
         const notableLifecycle = ["Cycle detected", "Still life", "Extinct"].includes(state.lifecycle);
         lifecycleValue.textContent = notableLifecycle ? state.lifecycle : state.running ? "Running" : state.lifecycle;
         statusValue.textContent = state.status;
@@ -324,7 +347,8 @@
                 if (!grid[indexFor(x, y)]) continue;
                 const isHovered = state.hoveredCell && state.hoveredCell.x === x && state.hoveredCell.y === y;
                 const cellAge = ages[indexFor(x, y)];
-                const cellColor = isHovered ? "#fff0a0" : cellAge <= 1 ? "#f2cb3f" : cellAge <= 3 ? "#e77952" : "#82d5bd";
+                const sixNeighborBloom = birthCounts[indexFor(x, y)] === 6;
+                const cellColor = isHovered ? "#fff0a0" : sixNeighborBloom ? "#ffe08a" : cellAge <= 1 ? "#f2cb3f" : cellAge <= 3 ? "#e77952" : "#82d5bd";
                 const inset = Math.max(1.5, Math.min(3, cellWidth * 0.12));
                 const cellX = x * cellWidth + inset;
                 const cellY = y * cellHeight + inset;
@@ -335,7 +359,9 @@
                 const pulse = prefersReducedMotion
                     ? 1
                     : 0.78 + Math.sin(state.visualTime / 520 + x * 0.33 + y * 0.21) * 0.22;
-                context.shadowBlur = cellAge <= 1 || isHovered ? Math.min(11, cellWidth * 0.34) * pulse : cellAge > 3 ? Math.min(3, cellWidth * 0.1) : 0;
+                context.shadowBlur = sixNeighborBloom
+                    ? Math.min(22, cellWidth * 0.82) * (prefersReducedMotion ? 1 : 0.68 + Math.sin(state.visualTime / 180) * 0.32)
+                    : cellAge <= 1 || isHovered ? Math.min(11, cellWidth * 0.34) * pulse : cellAge > 3 ? Math.min(3, cellWidth * 0.1) : 0;
                 if (typeof context.roundRect === "function") {
                     context.beginPath();
                     context.roundRect(cellX, cellY, drawnWidth, drawnHeight, Math.min(3, cellWidth * 0.16));
@@ -344,6 +370,14 @@
                     context.fillRect(cellX, cellY, drawnWidth, drawnHeight);
                 }
                 context.shadowBlur = 0;
+                if (sixNeighborBloom && !prefersReducedMotion) {
+                    const bloomPhase = (state.visualTime % 720) / 720;
+                    context.beginPath();
+                    context.ellipse(cellX + drawnWidth / 2, cellY + drawnHeight / 2, drawnWidth * (0.65 + bloomPhase * 0.85), drawnHeight * (0.65 + bloomPhase * 0.85), 0, 0, Math.PI * 2);
+                    context.strokeStyle = "rgba(255, 224, 138, " + (0.66 * (1 - bloomPhase)) + ")";
+                    context.lineWidth = Math.max(1, cellWidth * 0.07);
+                    context.stroke();
+                }
                 if (cellAge <= 1 && drawnWidth > 5) {
                     context.fillStyle = "rgba(255, 250, 240, 0.58)";
                     context.fillRect(cellX + 2, cellY + 2, Math.min(drawnWidth * 0.28, 6), 1.5);
@@ -413,6 +447,7 @@
         const cellIndex = indexFor(cell.x, cell.y);
         grid[cellIndex] = state.paintValue;
         ages[cellIndex] = state.paintValue ? 1 : 0;
+        birthCounts[cellIndex] = 0;
         state.generation = 0;
         state.accumulator = 0;
         state.lifecycle = "Seeded";
@@ -462,6 +497,20 @@
             state.lifecycle = state.generation ? "Evolving" : "Seeded";
             resetHistory();
             setStatus(boundary === "sealed" ? "Glass edge sealed" : "Edges connected");
+            updateUi();
+            render();
+        });
+    });
+
+    ruleButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            const rule = button.dataset.rule;
+            if (state.rule === rule) return;
+            state.rule = rule;
+            state.lifecycle = state.generation ? "Evolving" : "Seeded";
+            birthCounts.fill(0);
+            resetHistory();
+            setStatus(rule === "highlife" ? "HighLife rule selected · 6-neighbor births enabled" : "Classic Conway rule selected");
             updateUi();
             render();
         });
@@ -563,6 +612,7 @@
             board: { columns: columns, rows: rows, coordinateSystem: "origin top-left; x increases right; y increases down" },
             speed: state.speed,
             boundary: state.boundary,
+            rule: state.rule,
             eraseBrush: state.eraseBrush,
             interactionMode: state.interactionMode,
             lifecycle: state.lifecycle,
