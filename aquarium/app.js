@@ -1019,7 +1019,7 @@
             day: ageDay(),
             message: state.message,
             coordinateSystem: "origin top-left; x increases right; y increases down",
-            controls: "Space feed, C clean, P play, F fullscreen, click open water to aim a snack"
+            controls: "Space feed, C clean, P play, F fullscreen, tap or click open water to aim a snack"
         });
     }
 
