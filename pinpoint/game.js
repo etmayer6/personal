@@ -893,7 +893,7 @@ function loadRound() {
     guessButton.disabled = true;
     guessButton.hidden = false;
     coordinateEl.textContent = "No pin yet";
-    mapInstructionEl.textContent = "Click to pin | Scroll or pinch to zoom | Drag to pan";
+    mapInstructionEl.textContent = "Click to pin · Arrows nudge 1° · Shift = 10° · Alt = 0.1° · Enter to lock";
     mapInstructionEl.hidden = false;
     statusEl.textContent = state.source === "mapillary"
         ? "Worldwide image loaded. Study it, then place your pin."
@@ -969,11 +969,32 @@ function placeGuess(lat, lon) {
         lon: Math.max(-180, Math.min(180, lon))
     };
     coordinateEl.textContent = `${Math.abs(state.guess.lat).toFixed(2)}°${state.guess.lat >= 0 ? "N" : "S"}, ${Math.abs(state.guess.lon).toFixed(2)}°${state.guess.lon >= 0 ? "E" : "W"}`;
+    coordinateEl.classList.remove("coordinate-updated");
+    window.requestAnimationFrame(() => coordinateEl.classList.add("coordinate-updated"));
     guessButton.disabled = false;
     bearingButton.disabled = Boolean(state.bearingScan);
-    mapInstructionEl.hidden = true;
     statusEl.textContent = "Pin placed. Lock it in when you are ready.";
     drawMap();
+}
+
+function nudgeGuess(key, event) {
+    const direction = {
+        arrowleft: "west",
+        arrowright: "east",
+        arrowup: "north",
+        arrowdown: "south"
+    }[key];
+    const degrees = event.altKey ? 0.1 : event.shiftKey ? 10 : 1;
+    const step = degrees / mapView.zoom;
+    const guess = state.guess || { lat: 0, lon: 0 };
+    if (key === "arrowleft") guess.lon -= step;
+    if (key === "arrowright") guess.lon += step;
+    if (key === "arrowup") guess.lat += step;
+    if (key === "arrowdown") guess.lat -= step;
+    if (guess.lon < -180) guess.lon += 360;
+    if (guess.lon > 180) guess.lon -= 360;
+    placeGuess(guess.lat, guess.lon);
+    statusEl.textContent = `Pin nudged ${direction} ${degrees}°${mapView.zoom > 1 ? ` at ${mapView.zoom.toFixed(1)}× zoom` : ""}. Press Enter to lock in.`;
 }
 
 function useHint() {
@@ -1380,15 +1401,7 @@ window.addEventListener("keydown", (event) => {
     }
     if (!["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key) || state.mode !== "guessing") return;
     event.preventDefault();
-    const guess = state.guess || { lat: 0, lon: 0 };
-    const step = (event.shiftKey ? 10 : 2) / mapView.zoom;
-    if (key === "arrowleft") guess.lon -= step;
-    if (key === "arrowright") guess.lon += step;
-    if (key === "arrowup") guess.lat += step;
-    if (key === "arrowdown") guess.lat -= step;
-    if (guess.lon < -180) guess.lon += 360;
-    if (guess.lon > 180) guess.lon -= 360;
-    placeGuess(guess.lat, guess.lon);
+    nudgeGuess(key, event);
 });
 
 window.addEventListener("resize", () => {

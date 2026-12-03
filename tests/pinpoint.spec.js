@@ -16,6 +16,34 @@ function watchBrowserErrors(page) {
     return errors;
 }
 
+test("Pinpoint supports precise keyboard nudges with live pin feedback", async ({ page }) => {
+    const browserErrors = watchBrowserErrors(page);
+
+    await page.goto(`${BASE_URL}/pinpoint/`);
+    await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === "guessing");
+    await page.locator("#world-map").focus();
+
+    await page.keyboard.press("ArrowLeft");
+    expect(await gameState(page)).toMatchObject({ guess: { lat: 0, lon: -1 } });
+    await expect(page.locator("#coordinate-readout")).toContainText("1.00°W");
+    await expect(page.locator("#game-status")).toContainText("west 1°");
+    await expect(page.locator("#map-instruction")).toBeVisible();
+    await expect(page.locator("#map-instruction")).toContainText("Alt = 0.1°");
+
+    await page.keyboard.press("Shift+ArrowUp");
+    expect(await gameState(page)).toMatchObject({ guess: { lat: 10, lon: -1 } });
+    await expect(page.locator("#game-status")).toContainText("north 10°");
+    await page.keyboard.press("Alt+ArrowRight");
+    expect(await gameState(page)).toMatchObject({ guess: { lat: 10, lon: -0.9 } });
+    await expect(page.locator("#game-status")).toContainText("east 0.1°");
+    if (process.env.PINPOINT_CAPTURE_QA_SHOTS === "1") {
+        await page.screenshot({ path: path.resolve(process.cwd(), "test-results/pinpoint-keyboard-nudges.png"), fullPage: true });
+    }
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await gameState(page)).mode).toBe("result");
+    expect(browserErrors).toEqual([]);
+});
+
 async function playLocalRun(page) {
     for (let round = 1; round <= 5; round += 1) {
         await page.evaluate(() => window.__pinpoint_debug_guess(0, 0));
