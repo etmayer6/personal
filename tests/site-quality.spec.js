@@ -459,6 +459,22 @@ test("projects group the playable, making, and exploring collection", async ({ b
     await context.close();
 });
 
+test("project filter updates are announced at desktop and mobile widths", async ({ browser }) => {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        const context = await browser.newContext({ viewport, reducedMotion: "reduce", serviceWorkers: "block" });
+        await installOfflineRoutes(context);
+        const page = await context.newPage();
+        await page.goto("/projects/", { waitUntil: "domcontentloaded" });
+
+        const status = page.locator(".project-filter-status");
+        await expect(status).toHaveAttribute("role", "status");
+        await expect(status).toHaveText("All 24 interactive doors are open.");
+        await page.getByRole("button", { name: /Play/ }).click();
+        await expect(status).toHaveText("11 play projects ready.");
+        await context.close();
+    }
+});
+
 test("featured demos support their primary interaction", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block" });
     await installOfflineRoutes(context);
