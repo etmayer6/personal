@@ -10811,8 +10811,15 @@ function k1(i, m) {
     }
   }
 }
+function z1(i) {
+  const m = $e(i.fullscreen, i.compact), y = m.boardX + m.boardSize / 2, o = m.boardY + m.boardSize / 2;
+  for (let T = 0; T < 32; T += 1) {
+    const M = T / 32 * Math.PI * 2, U = 2.4 + T % 4 * 0.45;
+    i.particles.push({ x: y, y: o, vx: Math.cos(M) * U, vy: Math.sin(M) * U, life: 620 + T % 4 * 90, maxLife: 620 + T % 4 * 90, color: T % 3 === 0 ? "#fff2a8" : "#ffc83d", size: 5 + T % 4 * 1.5 });
+  }
+}
 function wr(i, m) {
-  i.time += m, i.flash > 0 && (i.flash = Math.max(0, i.flash - m / 220), i.flash === 0 && (i.flashRows = [], i.flashCols = []));
+  i.time += m, i.flash > 0 && (i.flash = Math.max(0, i.flash - m / 220), i.flash === 0 && (i.flashRows = [], i.flashCols = [])), i.perfectFlash > 0 && (i.perfectFlash = Math.max(0, i.perfectFlash - m / 980));
   const y = [];
   for (const o of i.particles)
     o.life -= m, !(o.life <= 0) && (o.x += o.vx * (m / 16), o.y += o.vy * (m / 16), o.vy += 0.03 * (m / 16), y.push(o));
@@ -10833,6 +10840,8 @@ function kn(i, m, y) {
     score: 0,
     bestScore: G1(),
     combo: 0,
+    perfectClears: 0,
+    perfectFlash: 0,
     clears: 0,
     placements: 0,
     message: "Drag a piece onto the board. Complete a row or column to clear it.",
@@ -10853,6 +10862,7 @@ function Kr(i) {
     score: i.score,
     bestScore: i.bestScore,
     combo: i.combo,
+    perfectClears: i.perfectClears,
     clears: i.clears,
     placements: i.placements,
     selectedPiece: m ? m.label : null,
@@ -10868,6 +10878,8 @@ function F1(i) {
     `score=${i.score}`,
     `best=${i.bestScore}`,
     `combo=${i.combo}`,
+    `perfectClears=${i.perfectClears}`,
+    `perfectFlash=${i.perfectFlash.toFixed(2)}`,
     `clears=${i.clears}`,
     `placements=${i.placements}`,
     `moves=${i.movesAvailable}`,
@@ -10911,6 +10923,9 @@ function Jr(i, m) {
     j += C * 120 + B, i.clears += C, i.flash = 1, i.flashRows = T.rows, i.flashCols = T.cols, k1(i, M), i.message = i.combo > 1 ? `Combo x${i.combo}! Keep it going.` : `${C} line${C === 1 ? "" : "s"} cleared!`;
   } else
     i.combo = 0, i.flash = 0, i.flashRows = [], i.flashCols = [], i.message = o.cells.length >= 5 ? "Big piece placed. Keep space open." : "Good fit. Build toward a full line.";
+  if (i.board.every((C) => C === null)) {
+    j += 500, i.perfectClears += 1, i.perfectFlash = 1, z1(i), i.message = "Perfect clear! +500 bonus. The whole board is yours.";
+  }
   i.score += j, i.score > i.bestScore && (i.bestScore = i.score, X1(i.bestScore)), i.tray.splice(y, 1), i.placements += 1, i.selectedPieceId = null, i.preview = null, i.drag = null;
   let R = i.tray, E = i.rng;
   [R, E] = _f(R, E), i.tray = R, i.rng = E, i.movesAvailable = Ir(i.board, i.tray), i.movesAvailable === 0 && (i.mode = "gameover", i.message = "No space remains for any piece.");
@@ -10950,6 +10965,9 @@ function Wr(i, m) {
         glow: !1
       });
     }
+  if (m.perfectFlash > 0) {
+    i.save(), i.globalAlpha = m.perfectFlash * 0.3, i.fillStyle = "#ffc83d", vt(i, y.boardX, y.boardY, y.boardSize, y.boardSize, 14), i.fill(), i.globalAlpha = 0.55 + Math.sin(m.time * 0.02) * 0.2, i.strokeStyle = "#fff0a8", i.lineWidth = 5, vt(i, y.boardX + 3, y.boardY + 3, y.boardSize - 6, y.boardSize - 6, 18), i.stroke(), i.restore();
+  }
   if (m.preview) {
     const T = m.tray.find((M) => M.id === m.preview?.pieceId) ?? null;
     if (T) {
@@ -11272,9 +11290,9 @@ function I1() {
       /* @__PURE__ */ ml.jsxs("div", { style: { minWidth: 0 }, children: [
         /* @__PURE__ */ ml.jsx("div", { style: { color: C !== "off" ? "#ffd264" : "#9a462a", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 5 }, children: "Endless block puzzle" }),
         /* @__PURE__ */ ml.jsx("h1", { style: { margin: 0, fontFamily: 'Georgia, "Palatino Linotype", serif', fontSize: C !== "off" ? cl ? 27 : 34 : K ? 30 : 42, lineHeight: 1, letterSpacing: "-0.035em", color: "inherit" }, children: "Block Blast" }),
-        /* @__PURE__ */ ml.jsx("p", { style: { margin: "9px 0 0", maxWidth: 680, color: C !== "off" ? "rgba(239,246,255,0.8)" : "#4c636a", fontSize: K ? 12 : 14, lineHeight: 1.5 }, children: "Drag one of three pieces onto the 8 x 8 board. Complete a full row or column to clear it, score points, and keep space open for bigger pieces." })
+        /* @__PURE__ */ ml.jsx("p", { style: { margin: "9px 0 0", maxWidth: 680, color: C !== "off" ? "rgba(239,246,255,0.8)" : "#4c636a", fontSize: K ? 12 : 14, lineHeight: 1.5 }, children: "Drag one of three pieces onto the 8 x 8 board. Complete a full row or column to clear it, score points, and keep space open for bigger pieces. Empty the whole board in one move for a 500-point perfect clear." })
       ] }),
-      /* @__PURE__ */ ml.jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(72px, 1fr))", gap: 7, minWidth: K ? 0 : 286 }, children: [["Score", U.score], ["Best", U.bestScore], ["Lines", U.clears]].map(([p, v]) => /* @__PURE__ */ ml.jsxs("div", { style: { padding: K ? "8px 9px" : "10px 12px", borderRadius: 14, background: C !== "off" ? "rgba(255,255,255,0.1)" : "rgba(16,79,97,0.07)", border: C !== "off" ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(16,43,54,0.1)" }, children: [
+      /* @__PURE__ */ ml.jsxs("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 7, minWidth: K ? 0 : 286 }, children: [["Score", U.score], ["Best", U.bestScore], ["Lines", U.clears], ["Perfect", U.perfectClears]].map(([p, v]) => /* @__PURE__ */ ml.jsxs("div", { style: { padding: K ? "8px 9px" : "10px 12px", borderRadius: 14, background: C !== "off" ? "rgba(255,255,255,0.1)" : "rgba(16,79,97,0.07)", border: C !== "off" ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(16,43,54,0.1)" }, children: [
         /* @__PURE__ */ ml.jsx("div", { style: { fontSize: 9, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.62 }, children: p }),
         /* @__PURE__ */ ml.jsx("div", { style: { marginTop: 2, fontSize: K ? 18 : 22, fontWeight: 800 }, children: v })
       ] }, p)) })
