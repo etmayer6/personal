@@ -38,3 +38,5 @@ That balance feels right for this site. The page is a small experiment, not a na
 The most satisfying change was not a new feature. It was the moment the page stopped asking the viewer to overlook something. The planes were already moving. The interaction was already there. The map simply needed to tell the truth about the place underneath them.
 
 That is a useful reminder for the rest of the site: a visual can be functional and still be unconvincing. Sometimes the fix is not more decoration. Sometimes it is replacing the approximation with the real thing.
+
+Want to see the aircraft map in motion? [Open Iowa Skywatch](../../../flight-radar/).

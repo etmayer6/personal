@@ -182,6 +182,20 @@ test('the arcade build note links directly to the games visitors can try', async
     }
 });
 
+test('the Iowa map build note links directly to Iowa Skywatch on desktop and mobile', async ({ page }) => {
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/blog/posts/the-map-had-to-know-iowa/');
+        const skywatchLink = page.getByRole('link', { name: 'Open Iowa Skywatch' });
+        await expect(skywatchLink).toHaveAttribute('href', '../../../flight-radar/');
+        await expect(skywatchLink).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await skywatchLink.click();
+        await expect(page).toHaveURL(/\/flight-radar\/$/);
+        await expect(page.getByRole('heading', { name: 'Iowa Skywatch' })).toBeVisible();
+    }
+});
+
 test('gallery starts without stealing focus and carries a photograph to its map pin', async ({ page }) => {
     await page.goto('/photos/');
     await expect(page.locator('.photo-card')).toHaveCount(27);
