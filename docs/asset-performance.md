@@ -52,6 +52,19 @@ The largest transfer reductions are from the homepage portrait, the photo galler
 
 ## Image Workflow
 
+### Project catalog artwork (2026-12-06)
+
+The home and Projects routes used full-size JPEGs for several catalog cards even though the image optimizer already produced 960px WebP derivatives for PNG cards. The optimizer now creates the same derivatives for JPEG project cards, and those two routes reference the smaller files. Originals remain in place as editable sources.
+
+Measured locally with Chromium at 1440 × 900, reduced motion enabled, and third-party requests blocked:
+
+| Route | Before | After | Transfer saved |
+| --- | ---: | ---: | ---: |
+| Home | 583.0 KB | 362.5 KB | 220.5 KB (38%) |
+| Projects | 3,085.5 KB | 1,656.4 KB | 1,429.1 KB (46%) |
+
+Both routes reported zero CLS in the post-change run. LCP varied between runs and is not presented as an improvement claim.
+
 ### New gallery photo
 
 1. Put the original JPEG or PNG in `images/photos/source/`. This directory is intentionally ignored and is for local regeneration only.

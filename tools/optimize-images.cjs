@@ -65,6 +65,11 @@ function imageJobs() {
             .filter((filename) => /-card\.png$/i.test(filename))
             .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
         : [];
+    const projectJpegCardFiles = fs.existsSync(projectCardDirectory)
+        ? fs.readdirSync(projectCardDirectory)
+            .filter((filename) => /-card\.jpe?g$/i.test(filename))
+            .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+        : [];
     const gameCardDirectory = sourceDirectory(path.join(ROOT, "games", "assets"));
     const gameCardFiles = fs.existsSync(gameCardDirectory)
         ? fs.readdirSync(gameCardDirectory)
@@ -97,6 +102,12 @@ function imageJobs() {
             widths: [640]
         }] : []),
         ...projectCardFiles.map((filename) => ({
+            source: path.join(projectCardDirectory, filename),
+            publicSource: path.relative(ROOT, path.join(projectCardDirectory, filename)).replaceAll(path.sep, "/"),
+            outputDirectory: path.join(ROOT, "projects", "assets", "optimized"),
+            widths: [960]
+        })),
+        ...projectJpegCardFiles.map((filename) => ({
             source: path.join(projectCardDirectory, filename),
             publicSource: path.relative(ROOT, path.join(projectCardDirectory, filename)).replaceAll(path.sep, "/"),
             outputDirectory: path.join(ROOT, "projects", "assets", "optimized"),
