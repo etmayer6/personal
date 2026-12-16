@@ -54,6 +54,7 @@
         collected: 0,
         landings: 0,
         lastLanding: null,
+        resting: null,
         reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
     };
 
@@ -154,6 +155,7 @@
         state.collected = 0;
         state.landings = 0;
         state.lastLanding = null;
+        state.resting = null;
         bestHeightLabel.innerHTML = `${state.best}<span>m</span>`;
         Object.keys(keys).forEach((key) => { keys[key] = false; });
         makePlatformsReachable();
@@ -174,7 +176,7 @@
             const high = Math.min(WIDTH - margin, lastX + range);
             const x = low + random() * Math.max(1, high - low);
             const roll = random();
-            const kind = roll > 0.91 ? "crumbly" : roll > 0.77 ? "spring" : "stone";
+            const kind = roll > 0.95 ? "rest" : roll > 0.88 ? "crumbly" : roll > 0.74 ? "spring" : "stone";
             const platform = {
                 id: state.nextPlatformId++,
                 x,
@@ -256,12 +258,16 @@
             burst(platform.x, platform.y, "stone", 8);
         }
         state.player.y = platform.y + RADIUS + 0.5;
-        state.player.vy = platform.kind === "spring" ? 610 : 500;
+        const resting = platform.kind === "rest" && keys.s;
+        state.player.vy = resting ? 0 : platform.kind === "spring" ? 610 : 500;
         state.landings += 1;
         state.lastLanding = { id: platform.id, time: state.time };
-        state.chalk = Math.min(100, state.chalk + (platform.kind === "spring" ? 10 : 16));
-        state.lastHold = platform.kind === "spring" ? "Spring hold" : platform.kind === "crumbly" ? "Crumbly hold" : "Stone hold";
-        statusLabel.textContent = platform.kind === "spring" ? "Spring hold! That one had some pop." : "Nice stick. Keep moving.";
+        state.resting = resting ? { id: platform.id, x: platform.x, y: platform.y, time: 0 } : null;
+        if (!resting) state.chalk = Math.min(100, state.chalk + (platform.kind === "spring" ? 10 : 16));
+        state.lastHold = resting ? "Rest pocket" : platform.kind === "spring" ? "Spring hold" : platform.kind === "crumbly" ? "Crumbly hold" : "Stone hold";
+        statusLabel.textContent = resting
+            ? "Rest pocket. Hold S to recover chalk; release to climb."
+            : platform.kind === "spring" ? "Spring hold! That one had some pop." : "Nice stick. Keep moving.";
         burst(contactX, platform.y, "landing", 7);
         updateHud();
     }
@@ -306,38 +312,59 @@
             if (state.windTime === 0) resolveRidgeGust();
         }
         const player = state.player;
+        if (state.resting) {
+            if (keys.s && state.resting.time < 0.9) {
+                state.resting.time = Math.min(0.9, state.resting.time + dt);
+                state.chalk = Math.min(100, state.chalk + 30 * dt);
+                player.x = state.resting.x;
+                player.y = state.resting.y + RADIUS + 0.5;
+                player.vx = 0;
+                player.vy = 0;
+                if (state.resting.time >= 0.9) {
+                    state.resting = null;
+                    player.vy = 500;
+                    statusLabel.textContent = "Shakeout complete. Back on the wall.";
+                }
+            } else {
+                state.resting = null;
+                player.vy = 500;
+                statusLabel.textContent = "Shook out. Back on the wall.";
+            }
+        }
         const previousX = player.x;
         const previousFoot = player.y - RADIUS;
         const direction = Number(keys.d) - Number(keys.a);
         const bracing = state.windTime > 0 && direction === -state.windDirection;
-        if (direction) {
+        if (!state.resting && direction) {
             const reversing = direction * player.vx < 0;
             const acceleration = bracing ? 430 : reversing ? 2450 : 1240;
             player.vx += direction * acceleration * dt;
             player.facing = direction;
         }
-        if (state.windTime > 0) {
+        if (!state.resting && state.windTime > 0) {
             player.vx += state.windDirection * 430 * dt;
             if (bracing) state.windBraceTime += dt;
         }
-        const drag = direction || state.windTime > 0 ? 2.6 : 5.2;
-        player.vx *= Math.exp(-drag * dt);
-        player.vx = Math.max(-285, Math.min(285, player.vx));
-        const gravity = keys.s && player.vy < 0 ? GRAVITY * 2.05 : GRAVITY;
-        player.vy = Math.max(-850, player.vy - gravity * dt);
-        player.x += player.vx * dt;
-        player.y += player.vy * dt;
+        if (!state.resting) {
+            const drag = direction || state.windTime > 0 ? 2.6 : 5.2;
+            player.vx *= Math.exp(-drag * dt);
+            player.vx = Math.max(-285, Math.min(285, player.vx));
+            const gravity = keys.s && player.vy < 0 ? GRAVITY * 2.05 : GRAVITY;
+            player.vy = Math.max(-850, player.vy - gravity * dt);
+            player.x += player.vx * dt;
+            player.y += player.vy * dt;
+        }
         player.animation = Math.max(0, player.animation - dt);
 
-        if (player.x < RADIUS + 9) {
+        if (!state.resting && player.x < RADIUS + 9) {
             player.x = RADIUS + 9;
             player.vx = Math.abs(player.vx) * 0.22;
-        } else if (player.x > WIDTH - RADIUS - 9) {
+        } else if (!state.resting && player.x > WIDTH - RADIUS - 9) {
             player.x = WIDTH - RADIUS - 9;
             player.vx = -Math.abs(player.vx) * 0.22;
         }
 
-        if (player.vy < 0) {
+        if (!state.resting && player.vy < 0) {
             const nextFoot = player.y - RADIUS;
             for (const platform of state.platforms) {
                 if (platform.broken || previousFoot < platform.y || nextFoot > platform.y) continue;
@@ -528,9 +555,10 @@
         const half = platform.width / 2;
         const spring = platform.kind === "spring";
         const crumbly = platform.kind === "crumbly";
+        const rest = platform.kind === "rest";
         const face = ctx.createLinearGradient(0, y - 1, 0, y + 12);
-        face.addColorStop(0, spring ? "#d88238" : crumbly ? "#a76349" : "#407465");
-        face.addColorStop(1, spring ? "#8c3e23" : crumbly ? "#5d3931" : "#224c47");
+        face.addColorStop(0, spring ? "#d88238" : crumbly ? "#a76349" : rest ? "#8eaa78" : "#407465");
+        face.addColorStop(1, spring ? "#8c3e23" : crumbly ? "#5d3931" : rest ? "#416955" : "#224c47");
 
         ctx.save();
         ctx.shadowColor = "rgba(23, 45, 39, 0.4)";
@@ -549,15 +577,26 @@
 
         const landing = state.lastLanding;
         const glow = landing?.id === platform.id ? Math.max(0, 1 - (state.time - landing.time) / 0.23) : 0;
-        ctx.strokeStyle = glow > 0 ? `rgba(255, 251, 224, ${0.72 + glow * 0.28})` : "#e5ddbc";
-        ctx.lineWidth = glow > 0 ? 2.5 + glow * 2 : 2.5;
+        const resting = state.resting?.id === platform.id;
+        const pocketPulse = resting && !state.reducedMotion ? 0.5 + Math.sin(state.time * 5) * 0.22 : 0;
+        ctx.strokeStyle = resting ? `rgba(235, 246, 198, ${0.75 + pocketPulse})` : glow > 0 ? `rgba(255, 251, 224, ${0.72 + glow * 0.28})` : "#e5ddbc";
+        ctx.lineWidth = resting ? 3 + pocketPulse * 2 : glow > 0 ? 2.5 + glow * 2 : 2.5;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(x - half, y);
         ctx.lineTo(x + half, y);
         ctx.stroke();
 
-        if (spring) {
+        if (rest) {
+            ctx.strokeStyle = "rgba(235, 246, 198, 0.88)";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x - 11, y + 5);
+            ctx.quadraticCurveTo(x, y + 1, x + 11, y + 5);
+            ctx.moveTo(x - 7, y + 9);
+            ctx.quadraticCurveTo(x, y + 6, x + 7, y + 9);
+            ctx.stroke();
+        } else if (spring) {
             ctx.strokeStyle = "#fff1cd";
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -763,6 +802,8 @@
             inputs: { left: keys.a, right: keys.d, drop: keys.s },
             landings: state.landings,
             chalkBagsCollected: state.collected,
+            resting: Boolean(state.resting),
+            restProgress: state.resting ? Number((state.resting.time / 0.9).toFixed(2)) : 0,
             holds: visibleHolds,
             chalkBags: visibleBags,
             lastHold: state.lastHold
@@ -873,5 +914,13 @@
     startRun(false);
     window.render_game_to_text = renderGameToText;
     window.advanceTime = advanceTime;
+    if (new URLSearchParams(location.search).has("test")) {
+        window.__groggyTestLand = (kind) => {
+            const platform = { id: -1, x: state.player.x, y: state.player.y - RADIUS - 0.5, width: 80, kind, broken: false };
+            state.platforms.push(platform);
+            landOn(platform, state.player.x);
+            render();
+        };
+    }
     requestAnimationFrame(frame);
 })();
