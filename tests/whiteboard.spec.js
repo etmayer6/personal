@@ -34,6 +34,9 @@ for (const viewport of [
 
         const canvas = page.locator("#whiteboard-canvas");
         await expect(canvas).toBeVisible();
+        await expect(page.getByRole("group", { name: "Whiteboard controls" })).toBeVisible();
+        await expect(page.getByRole("group", { name: "Drawing tools" })).toBeVisible();
+        await expect(page.getByRole("group", { name: "Drawing settings" })).toBeVisible();
         await expect(page.locator("[data-tool='line']")).toHaveAttribute("title", "Connect two objects (L)");
         await page.locator("[data-tool='line']").click();
 

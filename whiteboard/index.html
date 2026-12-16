@@ -40,8 +40,8 @@
     <main id="main-content" class="whiteboard-shell" tabindex="-1">
         <section class="whiteboard-layout" aria-label="Digital whiteboard workspace">
             <div class="whiteboard-app">
-                <div class="whiteboard-toolbar" role="toolbar" aria-label="Whiteboard tools">
-                    <div class="tool-group tool-list" aria-label="Drawing tools">
+                <div class="whiteboard-toolbar" role="group" aria-label="Whiteboard controls">
+                    <div class="tool-group tool-list" role="group" aria-label="Drawing tools">
                         <button class="tool-button" type="button" data-tool="select" aria-pressed="true" title="Select and move objects (V)">
                             <span class="tool-symbol symbol-select" aria-hidden="true"></span>
                             <span>Select</span><kbd>V</kbd>
@@ -78,7 +78,7 @@
 
                     <div class="toolbar-divider" aria-hidden="true"></div>
 
-                    <div class="tool-group tool-settings" aria-label="Drawing settings">
+                    <div class="tool-group tool-settings" role="group" aria-label="Drawing settings">
                         <label class="color-control" for="stroke-color">
                             <span>Ink</span>
                             <input id="stroke-color" type="color" value="#102b36" aria-label="Ink color">
@@ -99,7 +99,7 @@
 
                     <div class="toolbar-divider" aria-hidden="true"></div>
 
-                    <div class="tool-group tool-view" aria-label="Board view">
+                    <div class="tool-group tool-view" role="group" aria-label="Board view">
                         <span class="toolbar-label">View</span>
                         <button class="toolbar-action zoom-button" id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (-)">−</button>
                         <output class="zoom-output" id="zoom-output" aria-label="Current zoom">100%</output>
@@ -109,7 +109,7 @@
 
                     <div class="toolbar-divider" aria-hidden="true"></div>
 
-                    <div class="tool-group toolbar-actions" aria-label="Board actions">
+                    <div class="tool-group toolbar-actions" role="group" aria-label="Board actions">
                         <button class="toolbar-action" id="undo-button" type="button" disabled title="Undo (Ctrl or Command + Z)">Undo</button>
                         <button class="toolbar-action" id="redo-button" type="button" disabled title="Redo (Ctrl or Command + Shift + Z)">Redo</button>
                         <button class="toolbar-action" id="clear-button" type="button" title="Clear the board">Clear</button>
