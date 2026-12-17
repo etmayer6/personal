@@ -212,6 +212,7 @@
     let pointerCell = null;
     let keyboardCell = null;
     let keyboardNavigationActive = false;
+    let keyboardJumpActive = false;
     let deterministic = false;
 
     function clamp(value, min, max) {
@@ -515,16 +516,18 @@
         if (!hoverCell) {
             if (elements.coordinate.textContent !== "grid / waiting") elements.coordinate.textContent = "grid / waiting";
             if (elements.coordinate.dataset.state !== "idle") elements.coordinate.dataset.state = "idle";
+            elements.coordinate.dataset.jump = "false";
             return;
         }
         const location = `${String(hoverCell.col + 1).padStart(2, "0")} : ${String(hoverCell.row + 1).padStart(2, "0")}`;
         if (keyboardNavigationActive) {
             const feedback = cellFeedback(hoverCell.col, hoverCell.row);
             const prompt = feedback.action === "select" ? "enter / select" : feedback.valid ? "enter / place" : `${feedback.reason} / blocked`;
-            const text = `${prompt} · ${location}`;
+            const text = `${keyboardJumpActive ? "3-step / " : ""}${prompt} · ${location}`;
             const stateName = feedback.action === "select" ? "select" : feedback.valid ? "ready" : "blocked";
             if (elements.coordinate.textContent !== text) elements.coordinate.textContent = text;
             if (elements.coordinate.dataset.state !== stateName) elements.coordinate.dataset.state = stateName;
+            elements.coordinate.dataset.jump = String(keyboardJumpActive);
             const spokenText = `${feedback.action === "select" ? "Select tower" : feedback.valid ? "Place tower" : `${feedback.reason} blocks placement`} at column ${hoverCell.col + 1}, row ${hoverCell.row + 1}.`;
             if (elements.gridLive.textContent !== spokenText) elements.gridLive.textContent = spokenText;
             return;
@@ -532,6 +535,7 @@
         const text = `grid / ${location}`;
         if (elements.coordinate.textContent !== text) elements.coordinate.textContent = text;
         if (elements.coordinate.dataset.state !== "pointer") elements.coordinate.dataset.state = "pointer";
+        elements.coordinate.dataset.jump = "false";
     }
 
     function updateHover(event) {
@@ -545,6 +549,7 @@
     function focusKeyboardGrid() {
         if (!keyboardCell) keyboardCell = { col: 7, row: 4 };
         keyboardNavigationActive = true;
+        keyboardJumpActive = false;
         hoverCell = keyboardCell;
         updateCoordinateReadout();
         renderCanvas();
@@ -552,6 +557,7 @@
 
     function blurKeyboardGrid() {
         keyboardNavigationActive = false;
+        keyboardJumpActive = false;
         hoverCell = pointerCell;
         updateCoordinateReadout();
         renderCanvas();
@@ -567,10 +573,12 @@
         if (!movement) return false;
         event.preventDefault();
         keyboardNavigationActive = true;
+        const step = event.shiftKey ? 3 : 1;
+        keyboardJumpActive = step > 1;
         const current = keyboardCell || { col: 7, row: 4 };
         keyboardCell = {
-            col: clamp(current.col + movement[0], 0, GRID.cols - 1),
-            row: clamp(current.row + movement[1], 0, GRID.rows - 1)
+            col: clamp(current.col + movement[0] * step, 0, GRID.cols - 1),
+            row: clamp(current.row + movement[1] * step, 0, GRID.rows - 1)
         };
         hoverCell = keyboardCell;
         updateCoordinateReadout();
@@ -1232,8 +1240,10 @@
             const bottom = top + GRID.tile - 8;
             const corner = 9;
             ctx.save();
-            ctx.strokeStyle = "#f2cb3f";
-            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = keyboardJumpActive ? "#fff0a0" : "#f2cb3f";
+            ctx.lineWidth = keyboardJumpActive ? 4 : 2.5;
+            ctx.shadowColor = keyboardJumpActive ? "rgba(242, 203, 63, 0.9)" : "transparent";
+            ctx.shadowBlur = keyboardJumpActive ? 12 : 0;
             ctx.lineCap = "square";
             ctx.beginPath();
             ctx.moveTo(left, top + corner); ctx.lineTo(left, top); ctx.lineTo(left + corner, top);
@@ -1241,6 +1251,7 @@
             ctx.moveTo(right, bottom - corner); ctx.lineTo(right, bottom); ctx.lineTo(right - corner, bottom);
             ctx.moveTo(left + corner, bottom); ctx.lineTo(left, bottom); ctx.lineTo(left, bottom - corner);
             ctx.stroke();
+            ctx.shadowBlur = 0;
             ctx.restore();
         }
         if (valid) {

@@ -293,36 +293,53 @@ test('Signal Grove rewards an untouched core with a rising clean-wave chain', as
 });
 
 test('Signal Grove keyboard placement previews the cell and reports blocked lanes', async ({ page }) => {
-    const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    const browserErrors = [];
+    page.on('console', message => {
+        if (message.type() === 'error') browserErrors.push(message.text());
+    });
+    page.on('pageerror', error => browserErrors.push(error.message));
     await page.goto('/tower-defense/');
 
     const canvas = page.locator('#tower-defense-canvas');
     await canvas.focus();
     await expect(page.locator('#tower-coordinate-readout')).toContainText('enter / place');
+    await page.keyboard.press('Shift+ArrowLeft');
+    const jumped = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(jumped.placementPreview).toMatchObject({ col: 4, row: 4, action: 'place', valid: true, keyboard: true });
+    await expect(page.locator('#tower-coordinate-readout')).toContainText('3-step / enter / place');
+    await expect(page.locator('#tower-coordinate-readout')).toHaveAttribute('data-jump', 'true');
+
     const focused = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
-    expect(focused.placementPreview).toMatchObject({ col: 7, row: 4, action: 'place', valid: true, keyboard: true });
+    expect(focused.placementPreview).toMatchObject({ col: 4, row: 4, action: 'place', valid: true, keyboard: true });
 
     await page.keyboard.press('ArrowRight');
     const aimed = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
-    expect(aimed.placementPreview).toMatchObject({ col: 8, row: 4, action: 'place', valid: true, keyboard: true });
-    await expect(page.locator('#tower-coordinate-readout')).toContainText('09 : 05');
+    expect(aimed.placementPreview).toMatchObject({ col: 5, row: 4, action: 'place', valid: true, keyboard: true });
+    await expect(page.locator('#tower-coordinate-readout')).toContainText('06 : 05');
     await page.screenshot({ path: 'test-results/signal-grove-keyboard-placement.png', fullPage: true });
 
     await page.keyboard.press('Enter');
     const placed = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
     expect(placed.towers).toHaveLength(1);
-    expect(placed.towers[0]).toMatchObject({ col: 8, row: 4, type: 'pulse' });
+    expect(placed.towers[0]).toMatchObject({ col: 5, row: 4, type: 'pulse' });
     await expect(page.locator('#tower-coordinate-readout')).toContainText('enter / select');
+
+    await page.keyboard.press('Shift+ArrowRight');
+    const jumpedAcross = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
+    expect(jumpedAcross.placementPreview).toMatchObject({ col: 8, row: 4, action: 'place', valid: true, keyboard: true });
+    await expect(page.locator('#tower-coordinate-readout')).toContainText('3-step / enter / place');
 
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
     const blocked = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
-    expect(blocked.placementPreview).toMatchObject({ col: 6, row: 4, action: 'blocked', reason: 'lane', valid: false });
+    expect(blocked.placementPreview).toMatchObject({ col: 3, row: 4, action: 'blocked', reason: 'lane', valid: false });
     await expect(page.locator('#tower-coordinate-readout')).toContainText('lane / blocked');
     await page.keyboard.press('Enter');
     await expect(page.locator('#tower-status')).toContainText('lane is reserved');
-    expect(pageErrors).toEqual([]);
+    expect(browserErrors).toEqual([]);
 });
 
 test('Signal Grove campaign saves route unlocks and previews authored waves', async ({ page }) => {

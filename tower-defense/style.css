@@ -322,6 +322,11 @@
     color: #8dd9c5;
 }
 
+.tower-coordinate-readout[data-jump="true"] {
+    color: #fff0a0;
+    text-shadow: 0 0 10px rgba(242, 203, 63, 0.42);
+}
+
 .tower-defense-controls {
     min-width: 0;
     padding: 22px 20px 20px;
