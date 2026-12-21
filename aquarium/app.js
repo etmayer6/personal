@@ -384,15 +384,16 @@
             ? snack.x - approachDirection * 67 * fishSize
             : state.fish.targetX * 0.35 + driftTarget * 0.65;
         const previousX = state.fish.x;
-        state.fish.x += (target - state.fish.x) * Math.min(1, delta * (snack ? 2.2 : 0.8));
+        state.fish.x += (target - state.fish.x) * Math.min(1, delta * (snack ? 3.1 : 0.8));
         state.fish.velocity = (state.fish.x - previousX) / Math.max(delta, 0.001);
-        state.fish.tilt += (clamp(state.fish.velocity * 0.018, -0.16, 0.16) - state.fish.tilt) * Math.min(1, delta * (snack ? 8 : 4));
+        const leanLimit = snack ? 0.24 : 0.16;
+        state.fish.tilt += (clamp(state.fish.velocity * (snack ? 0.024 : 0.018), -leanLimit, leanLimit) - state.fish.tilt) * Math.min(1, delta * (snack ? 11 : 4));
         const targetY = state.fish.targetY || 310;
         const swimY = 310 + Math.sin(state.fish.phase * 0.65) * 34 + Math.sin(state.fish.phase * 1.4) * 8;
         const pursuitY = snack
             ? clamp(snack.y - 14 * fishSize, 170, 455)
             : targetY + (swimY - 310);
-        state.fish.y += (pursuitY - state.fish.y) * Math.min(1, delta * (snack ? 2.8 : 1.4));
+        state.fish.y += (pursuitY - state.fish.y) * Math.min(1, delta * (snack ? 3.6 : 1.4));
         state.fish.targetY += (310 - state.fish.targetY) * Math.min(1, delta * 0.45);
         state.fish.eatTimer = Math.max(0, state.fish.eatTimer - delta);
         state.fish.happyTimer = Math.max(0, state.fish.happyTimer - delta);
