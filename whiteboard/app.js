@@ -914,6 +914,19 @@
             deleteSelected();
             return;
         }
+        const nudges = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        const nudge = nudges[event.key];
+        if (nudge && state.selectedId != null) {
+            event.preventDefault();
+            const shape = state.shapes.find(function (item) { return item.id === state.selectedId; });
+            if (!shape) return;
+            const step = event.shiftKey ? 10 : 1;
+            const before = snapshot();
+            moveShape(shape, clone(shape), nudge[0] * step, nudge[1] * step);
+            commit(before);
+            setStatus("Selected object nudged " + (nudge[0] ? (nudge[0] < 0 ? "left " : "right ") : (nudge[1] < 0 ? "up " : "down ")) + step + "px.");
+            return;
+        }
         const shortcuts = { v: "select", p: "pen", l: "line", r: "rectangle", o: "ellipse", t: "text", n: "note", e: "eraser" };
         const tool = shortcuts[event.key.toLowerCase()];
         if (tool) {

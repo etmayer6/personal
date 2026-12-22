@@ -67,6 +67,17 @@ for (const viewport of [
         expect(movedConnector.x1).toBeGreaterThan(connector.x1 + 40);
         expect(movedConnector.y1).toBeGreaterThan(connector.y1 + 40);
 
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("Shift+ArrowDown");
+        const nudged = await page.evaluate(() => JSON.parse(window.localStorage.getItem("ethan-site-whiteboard-v1")));
+        const nudgedSource = nudged.shapes.find((shape) => shape.id === 1);
+        const nudgedConnector = nudged.shapes.find((shape) => shape.type === "line");
+        expect(nudgedSource.x).toBeCloseTo(401);
+        expect(nudgedSource.y).toBeCloseTo(410);
+        expect(nudgedConnector.x1).toBeGreaterThan(movedConnector.x1);
+        expect(nudgedConnector.y1).toBeGreaterThan(movedConnector.y1);
+        await expect(page.locator("#board-status")).toHaveText("Selected object nudged down 10px.");
+
         const bodyWidth = await page.locator("body").evaluate((element) => element.scrollWidth);
         expect(bodyWidth).toBeLessThanOrEqual(viewport.width + 1);
     });
